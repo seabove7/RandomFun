@@ -1,7 +1,7 @@
 ################################################################################
 ################### WGCNA functions to automate assessments ####################
 ############## Written by Colleen B. Bove (colleenbove@gmail.com) ##############
-######################## Laste update: 21 October 2024 #########################
+######################## Laste update: 30 November 2026 ########################
 ################################################################################
 
 
@@ -48,6 +48,8 @@
 
 ########################################################################################
 
+### Custom functions for WGCNA pipeline
+
 ## Function to identify and select significant modules from WGCNA 
 sigMods <- function(matrix, alpha = 0.0500001) {
   sig_mat <- (matrix < alpha)
@@ -68,8 +70,8 @@ ModWGCNA <- function(wgcna_data, traitMods, traits, geneModuleMembership, MEs, v
   ########## Gene Significance
   
   # Create blank dataframes to populate with below forloop
-  GSPvalue_df <- data.frame(matrix(nrow = ncol(datt), ncol = 0))
-  GTSvalue_df <- data.frame(matrix(nrow = ncol(datt), ncol = 0))
+  GSPvalue_df <- data.frame(matrix(nrow = ncol(wgcna_data), ncol = 0))
+  GTSvalue_df <- data.frame(matrix(nrow = ncol(wgcna_data), ncol = 0))
   
   # Forloop to calculate gene trait significance and gene significance p values for each significant module/trait pairing
   for (t in 1:nrow(traitMods)) { #
@@ -80,7 +82,7 @@ ModWGCNA <- function(wgcna_data, traitMods, traits, geneModuleMembership, MEs, v
     names(selTrait) <- Trait # renames the selected trait data with trait name
     
     ## calculate trait correlation p values
-    geneTraitSignificance <- as.data.frame(cor(datt, selTrait, use = "p")) # calculates correlation between GE data and trait data
+    geneTraitSignificance <- as.data.frame(cor(wgcna_data, selTrait, use = "p")) # calculates correlation between GE data and trait data
     GSPvalue <- as.data.frame(corPvalueStudent(as.matrix(geneTraitSignificance), nSamples)) # Calculates Student asymptotic p-value
     names(geneTraitSignificance) <- names(selTrait) # rename geneTraitSignificance column with trait name
     names(GSPvalue) = paste("p.GS.", names(selTrait), sep = "") # rename GSPvalue colmn with trait name
@@ -116,10 +118,11 @@ ModWGCNA <- function(wgcna_data, traitMods, traits, geneModuleMembership, MEs, v
     # plot the correlations
     plot <- ggplot() +
       theme_classic() +
-      geom_point(aes_string(x = x, y = y), shape = 1, colour = module, size = 2) +
+      geom_point(aes_string(x = x, y = y), shape = 1, colour = str_remove(module, "_.*"), size = 2) +
       xlab(paste(module, "module membership")) +
       ylab(paste("GS for", traitMods$whichTrait[r])) +
       stat_cor(aes_string(x = abs(geneModuleMembership[moduleGenes, column]), y = abs(GTSvalue_df[moduleGenes, selectTrait])), method = "pearson")
+    
       ggsave(paste(corrplotpath, combo, ".png", sep = ""), width = 5, height = 4.3)
     
     plots[[combo]] <- plot
@@ -166,7 +169,7 @@ ModWGCNA <- function(wgcna_data, traitMods, traits, geneModuleMembership, MEs, v
       theme_cowplot() +
       geom_hline(aes_string(yintercept = 0)) +
       theme(text = element_text(size = 10), axis.line.x = element_blank(), axis.ticks.x = element_blank(), axis.text.x = element_text(angle = 90, hjust = 1)) +
-      geom_bar(aes_string(x = factor(ME$sample, levels = c(names)), y = ME[,2]), stat = "identity", fill = module, colour = "black", size = 0.2) +
+      geom_bar(aes_string(x = factor(ME$sample, levels = c(names)), y = ME[,2]), stat = "identity", fill = str_remove(module, "_.*"), colour = "black", size = 0.2) +
       labs(x = "", y = "eigengene expression")
     
     ## Combine and save heatmap and bar plot
@@ -187,7 +190,7 @@ ModWGCNA <- function(wgcna_data, traitMods, traits, geneModuleMembership, MEs, v
   MEs <- MEs[,-length(MEs)] # removed the last column of the dataframe that should correspond with the sample IDs
   
   # calculating module memberships for all genes for all modules
-  allkME <- as.data.frame(signedKME(datt, MEs))
+  allkME <- as.data.frame(signedKME(wgcna_data, MEs))
   names(allkME) <- gsub("kME", "", names(allkME))
   
   # Forloop to cycle through trait/module pairings to produce GO ouput CSVs
@@ -220,5 +223,17 @@ ModWGCNA <- function(wgcna_data, traitMods, traits, geneModuleMembership, MEs, v
 #################################################################
 ###### Session information from last update
 
+#R version 4.6.0 (2026-04-24)
+#Platform: aarch64-apple-darwin23
+#Running under: macOS Sequoia 15.1.1
 
+#Matrix products: default
+#BLAS:   /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib 
+#LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+#locale:
+#[1] en_US.UTF-8/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8
+
+#time zone: America/New_York
+#tzcode source: internal
 
